@@ -516,10 +516,17 @@ async function enregistrerTransport(e, membreId) {
 let _chargesFixesCache = [];
 let _montantsChargesFixes = {}; // charge_id -> { montant, suggestion }
 
+// Une charge "arretee" (fin_mois posee) reste dans l'historique : elle compte encore pour tous
+// les mois avant fin_mois, et disparait seulement a partir de ce mois-la (inclus).
+function chargesFixesApplicables(mois) {
+  return _chargesFixesCache.filter(c => !c.fin_mois || mois < c.fin_mois);
+}
+
 async function resoudreMontantsChargesFixes(mois) {
-  const resolues = await resoudreValeurFigeeParMois('budget_charges_fixes_montant', 'charge_id', 'montant', mois, _chargesFixesCache.map(c => c.id));
+  const applicables = chargesFixesApplicables(mois);
+  const resolues = await resoudreValeurFigeeParMois('budget_charges_fixes_montant', 'charge_id', 'montant', mois, applicables.map(c => c.id));
   const result = {};
-  _chargesFixesCache.forEach(c => {
+  applicables.forEach(c => {
     const r = resolues[c.id];
     result[c.id] = { montant: r.valeur !== undefined ? r.valeur : c.montant, suggestion: r.suggestion };
   });
@@ -532,7 +539,7 @@ async function chargerChargesFixes() {
   _chargesFixesCache = data || [];
   _montantsChargesFixes = await resoudreMontantsChargesFixes(mois);
 
-  document.getElementById('zone-charges-fixes').innerHTML = _chargesFixesCache.map(c => {
+  document.getElementById('zone-charges-fixes').innerHTML = chargesFixesApplicables(mois).map(c => {
     const info = _montantsChargesFixes[c.id];
     const couleurMontant = info.suggestion ? 'var(--ink-soft)' : (info.montant < 0 ? 'var(--louis)' : 'var(--ink)');
     return `
@@ -547,7 +554,7 @@ async function chargerChargesFixes() {
       </div>
       <div style="margin-top:10px;display:flex;gap:6px;">
         <button class="btn btn-clair" onclick="modifierChargeFixe('${c.id}')">✏️ ${info.suggestion ? 'Figer ce mois' : 'Modifier ce mois'}</button>
-        <button class="btn btn-discret" onclick="supprimerChargeFixe('${c.id}')">Supprimer</button>
+        <button class="btn btn-discret" onclick="arreterChargeFixe('${c.id}')">Arrêter cette charge</button>
       </div>
     </div>
   `;
@@ -572,9 +579,10 @@ function annulerEditionChargeFixe() {
   document.getElementById('cf-submit').textContent = 'Ajouter';
   document.getElementById('cf-annuler').style.display = 'none';
 }
-async function supprimerChargeFixe(id) {
-  if (!confirm('Supprimer cette charge fixe ?')) return;
-  await sb.from('budget_charges_fixes').update({ actif: false }).eq('id', id);
+async function arreterChargeFixe(id) {
+  const mois = moisAAAAMM(moisConsulte());
+  if (!confirm(`Arrêter cette charge à partir de ${mois} ? Elle restera visible et comptée dans l'historique des mois précédents.`)) return;
+  await sb.from('budget_charges_fixes').update({ fin_mois: mois }).eq('id', id);
   await chargerChargesFixes();
   chargerResume();
 }
@@ -832,7 +840,7 @@ async function calculerFluxMois(mois) {
 
   // ---- Pot du mois consulté : charges fixes + charges enfants + carburant ----
   const postes = [];
-  _chargesFixesCache.forEach(c => postes.push({ montant: montantsChargesFixes[c.id].montant, repartition: c.repartition }));
+  chargesFixesApplicables(mois).forEach(c => postes.push({ montant: montantsChargesFixes[c.id].montant, repartition: c.repartition }));
   _chargesEnfantsCache.forEach(c => {
     const joursRetenus = joursRetenusChargeEnfant(c, joursBase, joursBasePrec, ajustEnfantsParId, ajustEnfantsPrecParId);
     postes.push({ montant: joursRetenus * c.prix_jour, repartition: c.repartition });
@@ -933,7 +941,7 @@ async function chargerResume() {
   const totalAVerserReel = _adultes.reduce((s, m) => s + (versementParId[m.id] !== undefined ? versementParId[m.id] : Math.ceil(Math.max(0, solde[m.id]))), 0);
   const soldeFinMois = _soldeDebutMoisCourant - totalCommun + totalAVerserReel;
 
-  const resteAPrelever = _chargesFixesCache.reduce((s, c) => s + (statutParCharge[c.id] ? 0 : _montantsChargesFixes[c.id].montant), 0);
+  const resteAPrelever = chargesFixesApplicables(mois).reduce((s, c) => s + (statutParCharge[c.id] ? 0 : _montantsChargesFixes[c.id].montant), 0);
 
   document.getElementById('zone-resume-total').innerHTML = `
     <p><strong>Reste à prélever sur le compte</strong> (charges fixes non encore pointées) : <span style="font-weight:800;">${resteAPrelever.toFixed(2)} €</span></p>
@@ -951,7 +959,7 @@ async function chargerResume() {
   document.getElementById('zone-resume-fixes').innerHTML = `
     <h3 style="font-size:0.95rem;margin-bottom:8px;">Charges fixes du mois — à pointer</h3>
     <div class="taches-enfant" style="max-width:none;gap:0;">
-      ${_chargesFixesCache.map(c => `
+      ${chargesFixesApplicables(mois).map(c => `
         <div class="item-ligne" style="border-bottom:1px solid var(--border);padding:5px 0;">
           <input type="checkbox" ${statutParCharge[c.id] ? 'checked' : ''} onchange="toggleChargeFixePointee('${c.id}', '${mois}', this.checked)">
           <span style="flex:1;">${c.libelle}</span>
@@ -1048,7 +1056,7 @@ async function calculerPostesMois(mois, transportData) {
     sb.from('budget_depenses_variables').select('montant').gte('date', mois + '-01').lt('date', moisSuivantStr(mois))
   ]);
 
-  const chargesFixes = _chargesFixesCache.reduce((s, c) => s + montantsChargesFixes[c.id].montant, 0);
+  const chargesFixes = chargesFixesApplicables(mois).reduce((s, c) => s + montantsChargesFixes[c.id].montant, 0);
 
   const ajustParId = Object.fromEntries((ajustEnfantsRes.data || []).map(a => [a.charge_id, a.ajustement_jours]));
   const ajustPrecParId = Object.fromEntries((ajustEnfantsPrecRes.data || []).map(a => [a.charge_id, a.ajustement_jours]));
