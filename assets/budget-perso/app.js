@@ -530,6 +530,7 @@ async function renderSaisie(zone) {
     <details class="carte" id="saisie-historique-volet">
       <summary style="cursor:pointer;font-weight:700;" id="saisie-historique-resume">Voir toutes les saisies</summary>
       <input id="saisie-recherche" type="text" placeholder="Rechercher (categorie, libelle...)" style="margin-top:10px;width:100%;padding:8px;border-radius:8px;border:2px solid var(--border)">
+      <p id="saisie-historique-total" style="margin-top:8px;font-weight:700;"></p>
       <div id="saisie-historique" style="margin-top:10px;"></div>
     </details>
   `;
@@ -624,6 +625,7 @@ async function rafraichirHistoriqueSaisie(zone) {
   zone.querySelector('#saisie-historique-resume').textContent = `Voir toutes les saisies (${toutes.length})`;
   const historique = zone.querySelector('#saisie-historique');
   const champRecherche = zone.querySelector('#saisie-recherche');
+  const totalZone = zone.querySelector('#saisie-historique-total');
 
   const dessinerListe = (filtre) => {
     const f = (filtre || '').trim().toLowerCase();
@@ -631,6 +633,10 @@ async function rafraichirHistoriqueSaisie(zone) {
       (t.libelle || '').toLowerCase().includes(f) ||
       (libelleCategorie[t.categorie] || t.categorie || '').toLowerCase().includes(f)
     );
+    const total = C.round2(filtrees.reduce((s, t) => s + t.montant, 0));
+    totalZone.textContent = filtrees.length
+      ? `Total (${filtrees.length} saisie${filtrees.length > 1 ? 's' : ''}) : ${eur(total)}`
+      : '';
     historique.innerHTML = filtrees.length ? filtrees.map(t => `
       <div class="item-ligne" data-id="${t.id}">
         <span>${dateFR(t.date)} — ${t.libelle} <span class="pastille-categorie">${libelleCategorie[t.categorie] || t.categorie}</span></span>
