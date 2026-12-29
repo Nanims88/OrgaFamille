@@ -1,18 +1,48 @@
-/* Styles complementaires a assets/style.css, specifiques au budget perso. */
+/* Styles complementaires a assets/style.css, specifiques au budget perso.
+   Palette "Office 365" (bleu Fluent #0F6CBD, surfaces neutres, coins peu arrondis) :
+   on redefinit les variables de assets/style.css, donc tous les composants partages
+   (cartes, boutons, puces...) suivent automatiquement sans etre reecrits. */
 
 :root {
-  --ok: #6E9F5C;
-  --attention: #E3A93C;
-  --danger: #C24D3E;
+  --bg: #FAF9F8;
+  --paper: #FFFFFF;
+  --ink: #242424;
+  --ink-soft: #616161;
+  --border: #E1DFDD;
+
+  --maman: #0F6CBD;
+  --papa: #0F6CBD;
+
+  --ok: #107C10;
+  --attention: #CA5010;
+  --danger: #D13438;
+
+  --radius-lg: 10px;
+  --radius-md: 8px;
+  --radius-sm: 6px;
+  --shadow-1: 0 1px 2px rgba(0,0,0,.08), 0 2px 6px rgba(0,0,0,.06);
+  --shadow-2: 0 2px 4px rgba(0,0,0,.10), 0 8px 20px rgba(0,0,0,.10);
+}
+
+body {
+  font-family: 'Segoe UI', 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+h1, h2, h3, .titre {
+  font-family: 'Segoe UI Semibold', 'Segoe UI', 'Baloo 2', sans-serif;
+  letter-spacing: 0;
 }
 
 body.theme-sombre {
-  --bg: #201F1B;
-  --paper: #2B2924;
-  --ink: #F3EFE6;
-  --ink-soft: #A79E8E;
-  --border: #3A372F;
+  --bg: #1B1A19;
+  --paper: #252423;
+  --ink: #F3F2F1;
+  --ink-soft: #C8C6C4;
+  --border: #3B3A39;
+  --maman: #2899F5;
+  --papa: #2899F5;
 }
+
+.entete-perso { justify-content: flex-end; }
 
 .entete-perso .badge-verrou {
   font-size: 0.72rem;
@@ -22,6 +52,95 @@ body.theme-sombre {
   padding: 4px 10px;
   border-radius: 999px;
   box-shadow: var(--shadow-1);
+}
+
+/* ---------- Mise en page generale : barre laterale + contenu ---------- */
+#app.pret {
+  display: flex;
+  align-items: stretch;
+  min-height: 100vh;
+}
+.zone-principale {
+  flex: 1;
+  min-width: 0;
+}
+.barre-laterale {
+  width: 248px;
+  flex-shrink: 0;
+  background: var(--paper);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+}
+.marque-perso {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.marque-icone {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+  background: var(--maman);
+  border-radius: var(--radius-sm);
+}
+.marque-titre { font-weight: 700; font-size: 0.98rem; }
+.marque-soustitre { font-size: 0.76rem; color: var(--ink-soft); }
+.barre-laterale-pied {
+  margin-top: auto;
+  padding: 14px 16px;
+  border-top: 1px solid var(--border);
+}
+.barre-laterale-pied .badge-verrou {
+  display: inline-block;
+  box-shadow: none;
+  background: var(--bg);
+}
+.btn-menu-mobile {
+  display: none;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--shadow-1);
+  font-size: 1.1rem;
+  line-height: 1;
+  padding: 8px 12px;
+}
+.voile-mobile { display: none; }
+
+@media (max-width: 860px) {
+  .barre-laterale {
+    position: fixed;
+    z-index: 30;
+    left: 0;
+    top: 0;
+    transform: translateX(-100%);
+    transition: transform .2s ease;
+    box-shadow: var(--shadow-2);
+  }
+  .barre-laterale.ouverte { transform: translateX(0); }
+  .btn-menu-mobile { display: inline-block; }
+  .voile-mobile {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.35);
+    z-index: 20;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .2s ease;
+  }
+  .voile-mobile.visible { opacity: 1; pointer-events: auto; }
+  .entete-perso { justify-content: space-between; }
 }
 
 .stat-grid {
@@ -113,36 +232,62 @@ textarea.champ-import {
   .stat-grid { grid-template-columns: repeat(2, 1fr); }
 }
 
-/* ---------- Navigation a deux niveaux (3 groupes, chacun avec ses onglets) ---------- */
+/* ---------- Navigation verticale en accordeon (3 groupes, chacun avec ses onglets) ---------- */
 #nav-onglets {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 6px;
+  display: block;
+  padding: 10px 8px;
+  margin: 0;
+  max-width: none;
+  flex: 1;
 }
-.nav-groupes {
-  display: flex;
-  gap: 4px;
-  flex-wrap: wrap;
-}
+.nav-section + .nav-section { margin-top: 2px; }
 .nav-groupe {
-  font-family: 'Nunito', sans-serif;
-  font-weight: 700;
-  font-size: 0.92rem;
-  padding: 9px 16px;
-  border-radius: 999px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: 'Segoe UI', 'Nunito', sans-serif;
+  font-weight: 600;
+  font-size: 0.82rem;
+  text-transform: uppercase;
+  letter-spacing: .03em;
+  padding: 10px 10px;
+  border-radius: var(--radius-sm);
   border: none;
   background: transparent;
   color: var(--ink-soft);
   cursor: pointer;
+  box-shadow: none;
   transition: background .15s ease, color .15s ease;
 }
-.nav-groupe:hover { background: rgba(43,41,36,.05); }
-.nav-groupe.actif { background: var(--paper); color: var(--ink); box-shadow: var(--shadow-1); }
+.nav-groupe:hover { background: var(--bg); }
+.nav-groupe.actif { color: var(--maman); }
+.nav-chevron { transition: transform .2s ease; font-size: 0.7rem; }
+.nav-groupe.actif .nav-chevron { transform: rotate(90deg); }
 .nav-sous-groupe {
   display: flex;
-  gap: 4px;
-  flex-wrap: wrap;
-  padding: 4px 0 4px 10px;
-  margin-left: 6px;
-  border-left: 3px solid var(--border);
+  flex-direction: column;
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height .2s ease;
+}
+.nav-sous-groupe.ouvert { max-height: 320px; }
+#nav-onglets a {
+  display: block;
+  text-decoration: none;
+  font-weight: 600;
+  font-family: 'Segoe UI', 'Nunito', sans-serif;
+  padding: 9px 14px 9px 22px;
+  border-radius: var(--radius-sm);
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+  border-left: 3px solid transparent;
+  transition: background .15s ease, color .15s ease, border-color .15s ease;
+}
+#nav-onglets a:hover { background: var(--bg); }
+#nav-onglets a.actif {
+  background: color-mix(in srgb, var(--maman) 10%, transparent);
+  color: var(--maman);
+  border-left-color: var(--maman);
+  font-weight: 700;
 }

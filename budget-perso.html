@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <title>Budget perso</title>
 <link rel="manifest" href="assets/budget-perso/manifest.json">
-<meta name="theme-color" content="#3E7A8C">
+<meta name="theme-color" content="#0F6CBD">
 <link rel="icon" href="assets/budget-perso/icon.svg">
 <link rel="apple-touch-icon" href="assets/budget-perso/icon.svg">
 <link rel="stylesheet" href="assets/style.css">
@@ -27,17 +27,29 @@
 </div>
 
 <div id="app">
-  <header class="entete entete-perso">
-    <h1 class="titre">💶 Budget perso</h1>
-    <div style="display:flex;align-items:center;gap:8px">
-      <span class="badge-verrou">🔒 local, hors ligne</span>
-      <div class="date-du-jour" id="date-jour"></div>
+  <div class="voile-mobile" id="voile-mobile"></div>
+  <aside class="barre-laterale" id="barre-laterale">
+    <div class="marque-perso">
+      <span class="marque-icone">💶</span>
+      <div>
+        <div class="marque-titre">Budget perso</div>
+        <div class="marque-soustitre">Mon espace perso</div>
+      </div>
     </div>
-  </header>
-  <nav class="modules" id="nav-onglets"></nav>
-  <main>
-    <div id="vue"><p class="vide">Chargement…</p></div>
-  </main>
+    <nav class="modules" id="nav-onglets"></nav>
+    <div class="barre-laterale-pied">
+      <span class="badge-verrou">🔒 Local, hors ligne</span>
+    </div>
+  </aside>
+  <div class="zone-principale">
+    <header class="entete entete-perso">
+      <button type="button" id="btn-menu-mobile" class="btn-menu-mobile" aria-label="Ouvrir le menu">☰</button>
+      <div class="date-du-jour" id="date-jour"></div>
+    </header>
+    <main>
+      <div id="vue"><p class="vide">Chargement…</p></div>
+    </main>
+  </div>
 </div>
 
 <script type="module" src="assets/budget-perso/app.js"></script>

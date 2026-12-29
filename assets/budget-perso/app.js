@@ -98,11 +98,21 @@ function afficherGroupe(groupeId) {
   const nav = document.getElementById('nav-onglets');
   nav.querySelectorAll('.nav-groupe').forEach(b => b.classList.toggle('actif', b.dataset.groupe === groupeId));
   nav.querySelectorAll('.nav-sous-groupe').forEach(sg => {
-    sg.style.display = sg.dataset.sousGroupe === groupeId ? '' : 'none';
+    sg.classList.toggle('ouvert', sg.dataset.sousGroupe === groupeId);
   });
 }
 
+function ouvrirMenuMobile() {
+  document.getElementById('barre-laterale').classList.add('ouverte');
+  document.getElementById('voile-mobile').classList.add('visible');
+}
+function fermerMenuMobile() {
+  document.getElementById('barre-laterale').classList.remove('ouverte');
+  document.getElementById('voile-mobile').classList.remove('visible');
+}
+
 async function route() {
+  fermerMenuMobile();
   const id = (location.hash.slice(1) || 'accueil');
   afficherGroupe(groupeDe(id).id);
   document.querySelectorAll('nav.modules a').forEach(a => a.classList.toggle('actif', a.dataset.onglet === id));
@@ -112,21 +122,24 @@ async function route() {
   await rendu(zone);
 }
 
+// Barre laterale verticale en accordeon : un groupe ouvert a la fois (celui de l'onglet
+// courant au chargement), chevron qui pivote pour montrer l'etat ouvert/ferme.
 function construireNav() {
   const nav = document.getElementById('nav-onglets');
-  nav.innerHTML = `
-    <div class="nav-groupes">
-      ${GROUPES.map(g => `<button type="button" class="nav-groupe" data-groupe="${g.id}">${g.label}</button>`).join('')}
-    </div>
-    ${GROUPES.map(g => `
-      <div class="nav-sous-groupe" data-sous-groupe="${g.id}" style="display:none;">
+  nav.innerHTML = GROUPES.map(g => `
+    <div class="nav-section">
+      <button type="button" class="nav-groupe" data-groupe="${g.id}">
+        <span>${g.label}</span>
+        <span class="nav-chevron">▸</span>
+      </button>
+      <div class="nav-sous-groupe" data-sous-groupe="${g.id}">
         ${g.onglets.map(id => {
           const o = ONGLETS.find(x => x.id === id);
           return `<a href="#${o.id}" data-onglet="${o.id}">${o.label}</a>`;
         }).join('')}
       </div>
-    `).join('')}
-  `;
+    </div>
+  `).join('');
   nav.querySelectorAll('.nav-groupe').forEach(btn => {
     btn.addEventListener('click', () => {
       const groupe = GROUPES.find(g => g.id === btn.dataset.groupe);
@@ -1279,6 +1292,8 @@ function telecharger(contenu, nomFichier, type) {
 document.addEventListener('DOMContentLoaded', () => {
   construireNav();
   document.getElementById('date-jour').textContent = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+  document.getElementById('btn-menu-mobile').addEventListener('click', ouvrirMenuMobile);
+  document.getElementById('voile-mobile').addEventListener('click', fermerMenuMobile);
   demarrerPortail();
   if ('serviceWorker' in navigator) {
     // sw.js est a la racine du site (pas dans assets/budget-perso/) : un service worker
