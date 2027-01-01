@@ -113,12 +113,13 @@ body.theme-sombre {
 }
 .btn-menu-mobile {
   display: none;
+  align-items: center;
+  justify-content: center;
   background: var(--paper);
   color: var(--ink);
   box-shadow: var(--shadow-1);
-  font-size: 1.1rem;
   line-height: 1;
-  padding: 8px 12px;
+  padding: 10px;
 }
 .voile-mobile { display: none; }
 
@@ -133,7 +134,7 @@ body.theme-sombre {
     box-shadow: var(--shadow-2);
   }
   .barre-laterale.ouverte { transform: translateX(0); }
-  .btn-menu-mobile { display: inline-block; }
+  .btn-menu-mobile { display: flex; }
   .voile-mobile {
     display: block;
     position: fixed;

@@ -880,8 +880,8 @@ async function renderSaisie(zone) {
       <div class="champ-groupe">
         <label>Type</label>
         <div class="chips" id="saisie-type">
-          <button type="button" class="chip actif" data-type="depense">➖ Depense</button>
-          <button type="button" class="chip" data-type="revenu">➕ Revenu</button>
+          <button type="button" class="chip actif" data-type="depense"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M3 7h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> Depense</button>
+          <button type="button" class="chip" data-type="revenu"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 3v8M3 7h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> Revenu</button>
         </div>
       </div>
       <div class="champ-groupe">
