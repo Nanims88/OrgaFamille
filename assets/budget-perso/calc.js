@@ -16,6 +16,17 @@ export function parseISODate(s) {
   return new Date(y, m - 1, d);
 }
 
+// Les n derniers jours (ISO), du plus ancien au plus recent, dateRef incluse. Sert a la grille
+// du tracker d'habitudes : une colonne par jour, toujours ancree sur "aujourd'hui".
+export function derniersJoursISO(n, dateRef = new Date()) {
+  const jours = [];
+  for (let i = n - 1; i >= 0; i--) {
+    const d = new Date(dateRef.getFullYear(), dateRef.getMonth(), dateRef.getDate() - i);
+    jours.push(toISODate(d));
+  }
+  return jours;
+}
+
 export function addDays(date, n) {
   const d = new Date(date);
   d.setDate(d.getDate() + n);

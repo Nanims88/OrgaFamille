@@ -63,6 +63,9 @@ const ONGLETS = [
   { id: 'accueil', label: '🏠 Accueil' },
   { id: 'saisie', label: '⚡ Saisie' },
   { id: 'semaine', label: '📆 Semaine' },
+  { id: 'habitudes', label: '🌸 Habitudes' },
+  { id: 'projets', label: '🎯 Projets' },
+  { id: 'anecdotes', label: '💬 Anecdotes' },
   { id: 'cycle', label: '🔄 Cycle' },
   { id: 'dettes', label: '💳 Dettes' },
   { id: 'bonus', label: '🎁 Bonus' },
@@ -74,6 +77,9 @@ const RENDUS = {
   accueil: renderAccueil,
   saisie: renderSaisie,
   semaine: renderSemaine,
+  habitudes: renderHabitudes,
+  projets: renderProjets,
+  anecdotes: renderAnecdotes,
   cycle: renderCycle,
   dettes: renderDettes,
   bonus: renderBonus,
@@ -81,10 +87,11 @@ const RENDUS = {
   donnees: renderDonnees
 };
 
-// Navigation a deux niveaux : les 8 ecrans regroupes par frequence d'usage reelle
-// (quotidien / mensuel / occasionnel), pour eviter de tout mettre au meme niveau.
+// Navigation a deux niveaux : les ecrans regroupes par frequence d'usage reelle
+// (quotidien / vie perso / mensuel / occasionnel), pour eviter de tout mettre au meme niveau.
 const GROUPES = [
-  { id: 'quotidien', label: '🏠 Au quotidien', onglets: ['accueil', 'saisie', 'semaine'] },
+  { id: 'quotidien', label: '🏠 Au quotidien', onglets: ['accueil', 'saisie', 'semaine', 'habitudes'] },
+  { id: 'vie', label: '✨ Ma vie', onglets: ['projets', 'anecdotes'] },
   { id: 'mois', label: '📊 Le mois', onglets: ['cycle'] },
   { id: 'ponctuel', label: '⚙️ De temps en temps', onglets: ['dettes', 'bonus', 'parametres', 'donnees'] }
 ];
@@ -320,6 +327,355 @@ async function virementsEnveloppeRestants(semainesPrecalculees) {
   return { virementsRestants, virementsRestantsRealistes, prochainLundiPasFait, semaines };
 }
 
+// ---------- Habitudes ----------
+async function habitudesActives() {
+  return (await DB.getAll('habitudes')).filter(h => !h.archive);
+}
+
+// Id compose (habitude + jour) : une coche = une ligne, pas de compteur a maintenir a part.
+function idCoche(habitudeId, dateISO) {
+  return `${habitudeId}__${dateISO}`;
+}
+
+async function basculerHabitude(habitudeId, dateISO) {
+  const id = idCoche(habitudeId, dateISO);
+  const existe = await DB.get('habitudesCoches', id);
+  if (existe) await DB.remove('habitudesCoches', id);
+  else await DB.put('habitudesCoches', { id, habitudeId, date: dateISO });
+}
+
+// Reutilisee par l'accueil (aujourd'hui seulement) et l'onglet Habitudes (idem, au-dessus de la
+// grille) : onApresBascule permet a l'onglet Habitudes de rafraichir aussi la grille juste en
+// dessous quand on coche/decoche depuis la checklist du jour (et inversement), sans quoi les deux
+// vues divergent tant qu'on ne change pas d'onglet.
+async function rendreHabitudesDuJour(containerEl, onApresBascule) {
+  const habitudes = await habitudesActives();
+  const dateISO = auj();
+  const toutesCoches = await DB.getAll('habitudesCoches');
+  const cochesAuj = new Set(toutesCoches.filter(c => c.date === dateISO).map(c => c.habitudeId));
+  containerEl.innerHTML = habitudes.length ? `<div class="habitudes-liste">${habitudes.map(h => `
+    <div class="habitude-item${cochesAuj.has(h.id) ? ' coche' : ''}" data-id="${h.id}">
+      <span class="habitude-rond">${cochesAuj.has(h.id) ? '✓' : ''}</span>
+      <span class="habitude-libelle">${h.icone || '🌸'} ${h.libelle}</span>
+    </div>
+  `).join('')}</div>` : '<p class="vide" style="padding:16px">Aucune habitude pour l\'instant — ajoute-en depuis l\'onglet Habitudes.</p>';
+  containerEl.querySelectorAll('.habitude-item').forEach(el => {
+    el.addEventListener('click', async () => {
+      await basculerHabitude(el.dataset.id, dateISO);
+      await rendreHabitudesDuJour(containerEl, onApresBascule);
+      if (onApresBascule) await onApresBascule();
+    });
+  });
+}
+
+async function rendreGrilleHabitudes(containerEl, onApresBascule) {
+  const habitudes = await habitudesActives();
+  if (!habitudes.length) {
+    containerEl.innerHTML = '<p class="vide" style="padding:16px">Aucune habitude a suivre pour l\'instant.</p>';
+    return;
+  }
+  const jours = C.derniersJoursISO(21);
+  const cocheSet = new Set((await DB.getAll('habitudesCoches')).map(c => c.id));
+  containerEl.innerHTML = `
+    <table class="tableau-habitudes">
+      <thead><tr>
+        <th></th>
+        ${jours.map(j => `<th>${C.parseISODate(j).toLocaleDateString('fr-FR', { day: 'numeric', month: 'numeric' })}</th>`).join('')}
+      </tr></thead>
+      <tbody>
+        ${habitudes.map(h => `
+          <tr>
+            <td class="habitude-nom">${h.icone || '🌸'} ${h.libelle} <a href="#" class="habitude-supprimer" data-id="${h.id}" title="Supprimer">🗑</a></td>
+            ${jours.map(j => `<td class="cellule-habitude${cocheSet.has(idCoche(h.id, j)) ? ' coche' : ''}" data-id="${h.id}" data-date="${j}"></td>`).join('')}
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+  `;
+  containerEl.querySelectorAll('.cellule-habitude').forEach(td => {
+    td.addEventListener('click', async () => {
+      await basculerHabitude(td.dataset.id, td.dataset.date);
+      await rendreGrilleHabitudes(containerEl, onApresBascule);
+      if (onApresBascule) await onApresBascule();
+    });
+  });
+  containerEl.querySelectorAll('.habitude-supprimer').forEach(a => {
+    a.addEventListener('click', async (e) => {
+      e.preventDefault();
+      if (!confirm('Supprimer cette habitude et tout son historique ?')) return;
+      await DB.remove('habitudes', a.dataset.id);
+      const coches = (await DB.getAll('habitudesCoches')).filter(c => c.habitudeId === a.dataset.id);
+      for (const c of coches) await DB.remove('habitudesCoches', c.id);
+      await rendreGrilleHabitudes(containerEl, onApresBascule);
+      if (onApresBascule) await onApresBascule();
+    });
+  });
+}
+
+async function renderHabitudes(zone) {
+  zone.innerHTML = `
+    <h2 class="section-titre">✨ Aujourd'hui</h2>
+    <div class="carte" id="habitudes-du-jour"></div>
+
+    <h2 class="section-titre">Ajouter une habitude</h2>
+    <div class="carte">
+      <form class="mini" id="form-habitude">
+        <input type="text" name="icone" placeholder="🌸" maxlength="4" style="width:56px;text-align:center;">
+        <input type="text" name="libelle" placeholder="Nom de l'habitude" required style="flex:1;min-width:160px;">
+        <button type="submit" class="btn">Ajouter</button>
+      </form>
+    </div>
+
+    <h2 class="section-titre">Vue d'ensemble (21 derniers jours)</h2>
+    <div class="carte" id="habitudes-grille" style="overflow-x:auto;"></div>
+  `;
+  // La checklist du jour et la grille se rafraichissent l'une l'autre : un clic ne fait que
+  // re-rendre puis appeler l'autre rafraichissement une seule fois (jamais pendant le rendu
+  // lui-meme), donc pas de boucle malgre la reference mutuelle.
+  const rafraichirJour = () => rendreHabitudesDuJour(zone.querySelector('#habitudes-du-jour'), rafraichirGrille);
+  const rafraichirGrille = () => rendreGrilleHabitudes(zone.querySelector('#habitudes-grille'), rafraichirJour);
+  await rafraichirJour();
+  await rafraichirGrille();
+
+  zone.querySelector('#form-habitude').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const libelle = e.target.libelle.value.trim();
+    if (!libelle) return;
+    const icone = e.target.icone.value.trim() || '🌸';
+    await DB.put('habitudes', { id: DB.nouvelId(), libelle, icone, archive: false });
+    await renderHabitudes(zone);
+  });
+}
+
+// ---------- Projets perso ----------
+async function renderProjets(zone) {
+  const projets = await DB.getAll('projets');
+  const actifs = projets.filter(p => p.statut !== 'termine');
+  const termines = projets.filter(p => p.statut === 'termine');
+
+  const carteProjet = (p) => {
+    const etapes = p.etapes || [];
+    const faites = etapes.filter(e => e.fait).length;
+    const pct = etapes.length ? Math.round((faites / etapes.length) * 100) : 0;
+    return `
+    <div class="carte projet-carte" style="border-left:4px solid ${p.couleur || 'var(--maman)'}">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+        <strong>${p.titre}</strong>
+        <span style="white-space:nowrap;">
+          <a href="#" class="projet-toggle-statut" data-id="${p.id}" title="${p.statut === 'termine' ? 'Reprendre' : 'Marquer termine'}">${p.statut === 'termine' ? '↺' : '✓'}</a>
+          <a href="#" class="projet-supprimer" data-id="${p.id}" title="Supprimer" style="margin-left:8px;">🗑</a>
+        </span>
+      </div>
+      ${p.dateCible ? `<p style="font-size:.78rem;color:var(--ink-soft);margin:4px 0;">🎯 ${dateFR(p.dateCible)}</p>` : ''}
+      ${etapes.length ? `
+        <div class="jauge-fond" style="margin:8px 0 2px;"><div class="jauge-barre" style="width:${pct}%"></div></div>
+        <p style="font-size:.74rem;color:var(--ink-soft);margin:0 0 8px;">${faites}/${etapes.length} etapes</p>
+      ` : ''}
+      <div class="projet-etapes">
+        ${etapes.map(e => `
+          <div class="item-ligne ${e.fait ? 'fait' : ''}">
+            <input type="checkbox" ${e.fait ? 'checked' : ''} class="etape-case" data-projet="${p.id}" data-etape="${e.id}">
+            <span>${e.texte}</span>
+            <a href="#" class="etape-supprimer" data-projet="${p.id}" data-etape="${e.id}" style="margin-left:auto">✕</a>
+          </div>
+        `).join('')}
+      </div>
+      <form class="mini ajout-etape" data-projet="${p.id}">
+        <input type="text" name="texte" placeholder="Nouvelle etape" required style="flex:1;">
+        <button type="submit" class="btn btn-clair">+</button>
+      </form>
+    </div>`;
+  };
+
+  zone.innerHTML = `
+    <h2 class="section-titre">Nouveau projet</h2>
+    <div class="carte">
+      <form class="mini" id="form-projet">
+        <input type="text" name="titre" placeholder="Titre du projet" required style="flex:1;min-width:160px;">
+        <input type="date" name="dateCible" title="Date cible (optionnel)">
+        <button type="submit" class="btn">Creer</button>
+      </form>
+    </div>
+
+    <h2 class="section-titre">En cours</h2>
+    <div class="grille-cartes">
+      ${actifs.length ? actifs.map(carteProjet).join('') : '<p class="vide">Aucun projet en cours. Lance-toi !</p>'}
+    </div>
+
+    ${termines.length ? `
+      <details class="carte" style="margin-top:18px;">
+        <summary style="cursor:pointer;font-weight:700;">Projets termines (${termines.length})</summary>
+        <div class="grille-cartes" style="margin-top:12px;">${termines.map(carteProjet).join('')}</div>
+      </details>
+    ` : ''}
+  `;
+
+  zone.querySelector('#form-projet').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const titre = e.target.titre.value.trim();
+    if (!titre) return;
+    const dateCible = e.target.dateCible.value || null;
+    const couleurs = ['#C98A9E', '#B69A6B', '#8C6F74', '#A3B899', '#9C8AA5'];
+    const couleur = couleurs[Math.floor(Math.random() * couleurs.length)];
+    await DB.put('projets', { id: DB.nouvelId(), titre, dateCible, couleur, statut: 'en_cours', etapes: [] });
+    await renderProjets(zone);
+  });
+
+  zone.querySelectorAll('.projet-supprimer').forEach(a => a.addEventListener('click', async (e) => {
+    e.preventDefault();
+    if (!confirm('Supprimer ce projet ?')) return;
+    await DB.remove('projets', a.dataset.id);
+    await renderProjets(zone);
+  }));
+
+  zone.querySelectorAll('.projet-toggle-statut').forEach(a => a.addEventListener('click', async (e) => {
+    e.preventDefault();
+    const p = await DB.get('projets', a.dataset.id);
+    p.statut = p.statut === 'termine' ? 'en_cours' : 'termine';
+    await DB.put('projets', p);
+    await renderProjets(zone);
+  }));
+
+  zone.querySelectorAll('.etape-case').forEach(cb => cb.addEventListener('change', async () => {
+    const p = await DB.get('projets', cb.dataset.projet);
+    const etape = p.etapes.find(e => e.id === cb.dataset.etape);
+    etape.fait = cb.checked;
+    if (etape.fait && p.etapes.length && p.etapes.every(e => e.fait)) p.statut = 'termine';
+    await DB.put('projets', p);
+    await renderProjets(zone);
+  }));
+
+  zone.querySelectorAll('.etape-supprimer').forEach(a => a.addEventListener('click', async (e) => {
+    e.preventDefault();
+    const p = await DB.get('projets', a.dataset.projet);
+    p.etapes = p.etapes.filter(et => et.id !== a.dataset.etape);
+    await DB.put('projets', p);
+    await renderProjets(zone);
+  }));
+
+  zone.querySelectorAll('.ajout-etape').forEach(form => form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const texte = e.target.texte.value.trim();
+    if (!texte) return;
+    const p = await DB.get('projets', form.dataset.projet);
+    p.etapes = p.etapes || [];
+    p.etapes.push({ id: DB.nouvelId(), texte, fait: false });
+    await DB.put('projets', p);
+    await renderProjets(zone);
+  }));
+}
+
+// ---------- Anecdotes des enfants ----------
+async function renderAnecdotes(zone) {
+  const enfants = await DB.getAll('enfantsPerso');
+  const anecdotes = (await DB.getAll('anecdotes')).sort((a, b) => b.date.localeCompare(a.date));
+  const enfantParId = Object.fromEntries(enfants.map(e => [e.id, e]));
+  let filtreEnfant = null;
+  let enfantChoisi = enfants[0] ? enfants[0].id : null;
+
+  const dessiner = () => {
+    const liste = filtreEnfant ? anecdotes.filter(a => a.enfantId === filtreEnfant) : anecdotes;
+    zone.querySelector('#anecdotes-liste').innerHTML = liste.length ? liste.map(a => {
+      const enf = enfantParId[a.enfantId];
+      return `
+      <div class="carte anecdote-carte">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span class="badge-membre" style="background:${enf ? enf.couleur : 'var(--ink-soft)'}">${enf ? enf.prenom : '?'}</span>
+          <span style="font-size:.78rem;color:var(--ink-soft);">${dateFR(a.date)}</span>
+        </div>
+        <p style="margin:10px 0 4px;">${a.texte}</p>
+        <a href="#" class="anecdote-supprimer" data-id="${a.id}" style="font-size:.78rem;color:var(--ink-soft);">Supprimer</a>
+      </div>`;
+    }).join('') : '<p class="vide">Aucune anecdote pour l\'instant.</p>';
+    zone.querySelectorAll('.anecdote-supprimer').forEach(a => a.addEventListener('click', async (e) => {
+      e.preventDefault();
+      await DB.remove('anecdotes', a.dataset.id);
+      await renderAnecdotes(zone);
+    }));
+  };
+
+  zone.innerHTML = `
+    ${!enfants.length ? `
+      <h2 class="section-titre">Ajoute d'abord tes enfants</h2>
+      <div class="carte">
+        <form class="mini" id="form-enfant">
+          <input type="text" name="prenom" placeholder="Prenom" required>
+          <button type="submit" class="btn">Ajouter</button>
+        </form>
+      </div>
+    ` : `
+      <h2 class="section-titre">Nouvelle anecdote</h2>
+      <div class="carte">
+        <form id="form-anecdote">
+          <div class="champ-groupe">
+            <label>Enfant</label>
+            <div class="chips" id="anecdote-enfants">
+              ${enfants.map(e => `<button type="button" class="chip${e.id === enfantChoisi ? ' actif' : ''}" data-enfant="${e.id}">${e.prenom}</button>`).join('')}
+            </div>
+          </div>
+          <div class="champ-groupe">
+            <label>Date</label>
+            <input type="date" name="date" value="${auj()}">
+          </div>
+          <div class="champ-groupe">
+            <label>L'anecdote</label>
+            <textarea name="texte" class="champ-import" style="min-height:70px;" placeholder="Ce qu'il/elle a dit ou fait..." required></textarea>
+          </div>
+          <button type="submit" class="btn">Ajouter au carnet</button>
+        </form>
+      </div>
+
+      <h2 class="section-titre">Le carnet</h2>
+      <div class="chips" id="anecdotes-filtre">
+        <button type="button" class="chip actif" data-enfant="">Tous</button>
+        ${enfants.map(e => `<button type="button" class="chip" data-enfant="${e.id}">${e.prenom}</button>`).join('')}
+      </div>
+      <div id="anecdotes-liste" style="margin-top:12px;"></div>
+    `}
+  `;
+
+  if (!enfants.length) {
+    zone.querySelector('#form-enfant').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const prenom = e.target.prenom.value.trim();
+      if (!prenom) return;
+      const couleurs = ['#C98A9E', '#B69A6B', '#8C6F74', '#A3B899', '#9C8AA5', '#D9A05B'];
+      const couleur = couleurs[Math.floor(Math.random() * couleurs.length)];
+      await DB.put('enfantsPerso', { id: DB.nouvelId(), prenom, couleur });
+      await renderAnecdotes(zone);
+    });
+    return;
+  }
+
+  zone.querySelectorAll('#anecdote-enfants .chip').forEach(btn => {
+    btn.addEventListener('click', () => {
+      zone.querySelectorAll('#anecdote-enfants .chip').forEach(b => b.classList.remove('actif'));
+      btn.classList.add('actif');
+      enfantChoisi = btn.dataset.enfant;
+    });
+  });
+  zone.querySelectorAll('#anecdotes-filtre .chip').forEach(btn => {
+    btn.addEventListener('click', () => {
+      zone.querySelectorAll('#anecdotes-filtre .chip').forEach(b => b.classList.remove('actif'));
+      btn.classList.add('actif');
+      filtreEnfant = btn.dataset.enfant || null;
+      dessiner();
+    });
+  });
+
+  zone.querySelector('#form-anecdote').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!enfantChoisi) { alert('Choisis un enfant.'); return; }
+    const texte = e.target.texte.value.trim();
+    if (!texte) return;
+    const date = e.target.date.value || auj();
+    await DB.put('anecdotes', { id: DB.nouvelId(), enfantId: enfantChoisi, date, texte });
+    await renderAnecdotes(zone);
+  });
+
+  dessiner();
+}
+
 async function renderAccueil(zone) {
   const { config, debut, fin, enveloppeHebdo, budgetCycleEnveloppe } = await infosCycle();
   // Calculee une seule fois puis transmise : virementsEnveloppeRestants, echeancesProchaines et
@@ -377,15 +733,21 @@ async function renderAccueil(zone) {
         ${virementsRestantsRealistes < virementsRestants ? `<div style="font-size:.72rem;color:var(--danger);font-style:italic;margin-top:2px">⚠️ ${eur(C.round2(virementsRestants - virementsRestantsRealistes))} du budget enveloppe ne pourront pas etre virés ce cycle, faute de decouvert suffisant.</div>` : ''}
         ${!soldeEnveloppeConnu ? '<div style="font-size:.72rem;color:var(--ink-soft);font-style:italic;margin-top:2px">Aucun solde Boursorama saisi — sous-estime l\'argent deja viré mais pas encore depense la-bas. Saisie dans l\'onglet Echeancier.</div>' : ''}
       </div>
-      <div class="stat-carte ${resteCycle < 0 ? 'negatif' : 'positif'}">
-        <div class="label">Reste du cycle (enveloppe)</div>
-        <div class="valeur">${eur(resteCycle)}</div>
-      </div>
-      <div class="stat-carte">
-        <div class="label">Coussin</div>
-        <div class="valeur">${eur(config.coussinActuel)} / ${eur(config.coussinCible)}</div>
-      </div>
     </div>
+
+    <details class="carte" style="margin-bottom:18px">
+      <summary style="cursor:pointer;font-weight:700;">Details du cycle</summary>
+      <div class="stat-grid" style="margin-top:12px;margin-bottom:0">
+        <div class="stat-carte ${resteCycle < 0 ? 'negatif' : 'positif'}">
+          <div class="label">Reste du cycle (enveloppe)</div>
+          <div class="valeur">${eur(resteCycle)}</div>
+        </div>
+        <div class="stat-carte">
+          <div class="label">Coussin</div>
+          <div class="valeur">${eur(config.coussinActuel)} / ${eur(config.coussinCible)}</div>
+        </div>
+      </div>
+    </details>
 
     ${config.dateDemarrage > C.toISODate(debut) ? `<p style="font-size:.78rem;color:var(--ink-soft);margin:-6px 0 14px">Suivi actif depuis le ${dateFR(config.dateDemarrage)} — rien avant n'est compté.</p>` : ''}
 
@@ -407,6 +769,9 @@ async function renderAccueil(zone) {
         Le ${dateFR(projection.premierFranchissementZero.date)}, le solde passerait sous 0 (${eur(projection.premierFranchissementZero.montantACouvrir)} a couvrir).
       </div>` : '')}
 
+    <h2 class="section-titre">✨ Habitudes du jour</h2>
+    <div class="carte" id="accueil-habitudes"></div>
+
     <h2 class="section-titre">Prochaines echeances (14 jours)</h2>
     <div class="carte liste-echeances">
       ${echeances14j.length ? echeances14j.map(e => `
@@ -416,6 +781,7 @@ async function renderAccueil(zone) {
         </div>`).join('') : '<div class="vide" style="padding:16px">Rien de prevu</div>'}
     </div>
   `;
+  await rendreHabitudesDuJour(zone.querySelector('#accueil-habitudes'));
 }
 
 // Echeances de dettes (type 'echeancier', ex: Izicarte, PayPal 4X) a date precise entre deux

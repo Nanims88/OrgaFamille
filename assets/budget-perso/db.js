@@ -4,10 +4,14 @@
 import { toISODate } from './calc.js';
 
 const DB_NAME = 'budget-perso';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 // 'evenements' n'est plus utilise par l'appli (ecran "Evenements" retire, fonctionnalite isolee
 // du reste) : garde dans STORES pour ne pas casser les bases existantes, mais jamais lu/ecrit.
-const STORES = ['config', 'transactions', 'dettes', 'virementsHebdo', 'evenements', 'reglesImport'];
+// v2 ajoute les stores du "second cerveau" (habitudes, projets, anecdotes), au-dela du budget.
+const STORES = [
+  'config', 'transactions', 'dettes', 'virementsHebdo', 'evenements', 'reglesImport',
+  'habitudes', 'habitudesCoches', 'projets', 'enfantsPerso', 'anecdotes'
+];
 
 let dbPromise = null;
 

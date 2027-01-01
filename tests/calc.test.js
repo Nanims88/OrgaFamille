@@ -15,8 +15,15 @@ import {
   toISODate,
   lundiDeLaSemaine,
   soldeTheorique,
-  moyennesMensuellesParCategorie
+  moyennesMensuellesParCategorie,
+  derniersJoursISO
 } from '../assets/budget-perso/calc.js';
+
+test('derniersJoursISO : n jours se terminant sur dateRef incluse, ordre chronologique', () => {
+  const jours = derniersJoursISO(5, new Date(2026, 11, 10));
+  assert.deepEqual(jours, ['2026-12-06', '2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10']);
+  assert.equal(derniersJoursISO(1, new Date(2026, 11, 10))[0], '2026-12-10');
+});
 
 test('lundiDeLaSemaine : retrouve le lundi de la semaine, y compris un dimanche', () => {
   assert.equal(toISODate(lundiDeLaSemaine(new Date(2026, 8, 23))), '2026-09-21'); // mercredi -> lundi meme semaine

@@ -1,45 +1,50 @@
-/* Styles complementaires a assets/style.css, specifiques au budget perso.
-   Palette "Office 365" (bleu Fluent #0F6CBD, surfaces neutres, coins peu arrondis) :
-   on redefinit les variables de assets/style.css, donc tous les composants partages
+/* Styles complementaires a assets/style.css, specifiques au "second cerveau" perso.
+   Palette "Rosé poudré & or" : ivoire/blush, rose poudré, touches d'or discretes.
+   On redefinit les variables de assets/style.css, donc tous les composants partages
    (cartes, boutons, puces...) suivent automatiquement sans etre reecrits. */
 
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&display=swap');
+
 :root {
-  --bg: #FAF9F8;
+  --bg: #FBF3F0;
   --paper: #FFFFFF;
-  --ink: #242424;
-  --ink-soft: #616161;
-  --border: #E1DFDD;
+  --ink: #3A2630;
+  --ink-soft: #8C6B74;
+  --border: #F0DCE0;
 
-  --maman: #0F6CBD;
-  --papa: #0F6CBD;
+  --maman: #C87C93;
+  --papa: #C87C93;
+  /* Accent "or", propre au second cerveau : liserés, puces actives, petites touches. */
+  --or: #C9A24A;
 
-  --ok: #107C10;
-  --attention: #CA5010;
-  --danger: #D13438;
+  --ok: #6F8F5D;
+  --attention: #C98A3D;
+  --danger: #B5485A;
 
-  --radius-lg: 10px;
-  --radius-md: 8px;
-  --radius-sm: 6px;
-  --shadow-1: 0 1px 2px rgba(0,0,0,.08), 0 2px 6px rgba(0,0,0,.06);
-  --shadow-2: 0 2px 4px rgba(0,0,0,.10), 0 8px 20px rgba(0,0,0,.10);
+  --radius-lg: 18px;
+  --radius-md: 14px;
+  --radius-sm: 10px;
+  --shadow-1: 0 2px 8px rgba(120,60,80,.08);
+  --shadow-2: 0 10px 30px rgba(120,60,80,.16);
 }
 
 body {
-  font-family: 'Segoe UI', 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
 }
 h1, h2, h3, .titre {
-  font-family: 'Segoe UI Semibold', 'Segoe UI', 'Baloo 2', sans-serif;
-  letter-spacing: 0;
+  font-family: 'Playfair Display', 'Baloo 2', serif;
+  letter-spacing: .01em;
 }
 
 body.theme-sombre {
-  --bg: #1B1A19;
-  --paper: #252423;
-  --ink: #F3F2F1;
-  --ink-soft: #C8C6C4;
-  --border: #3B3A39;
-  --maman: #2899F5;
-  --papa: #2899F5;
+  --bg: #241821;
+  --paper: #2E1F28;
+  --ink: #F5E9EC;
+  --ink-soft: #C9A7B0;
+  --border: #4A3440;
+  --maman: #E0A8B8;
+  --papa: #E0A8B8;
+  --or: #D9B45C;
 }
 
 .entete-perso { justify-content: flex-end; }
@@ -91,10 +96,10 @@ body.theme-sombre {
   align-items: center;
   justify-content: center;
   font-size: 1.1rem;
-  background: var(--maman);
+  background: linear-gradient(135deg, var(--maman), var(--or));
   border-radius: var(--radius-sm);
 }
-.marque-titre { font-weight: 700; font-size: 0.98rem; }
+.marque-titre { font-family: 'Playfair Display', serif; font-weight: 700; font-size: 1.05rem; }
 .marque-soustitre { font-size: 0.76rem; color: var(--ink-soft); }
 .barre-laterale-pied {
   margin-top: auto;
@@ -133,7 +138,7 @@ body.theme-sombre {
     display: block;
     position: fixed;
     inset: 0;
-    background: rgba(0,0,0,.35);
+    background: rgba(58,38,48,.4);
     z-index: 20;
     opacity: 0;
     pointer-events: none;
@@ -156,7 +161,7 @@ body.theme-sombre {
   box-shadow: var(--shadow-1);
 }
 .stat-carte .label { font-size: 0.76rem; color: var(--ink-soft); font-weight: 700; text-transform: uppercase; letter-spacing: .03em; }
-.stat-carte .valeur { font-family: 'Baloo 2', sans-serif; font-size: 1.4rem; font-weight: 800; margin-top: 2px; }
+.stat-carte .valeur { font-family: 'Playfair Display', serif; font-size: 1.4rem; font-weight: 700; margin-top: 2px; }
 .stat-carte.negatif .valeur { color: var(--danger); }
 .stat-carte.positif .valeur { color: var(--ok); }
 
@@ -169,13 +174,13 @@ body.theme-sombre {
 
 .alerte {
   border-left: 4px solid var(--attention);
-  background: #FFF7E8;
+  background: #FBEEE0;
   padding: 12px 16px;
   border-radius: var(--radius-md);
   margin-bottom: 14px;
   font-size: 0.9rem;
 }
-.alerte.danger { border-left-color: var(--danger); background: #FBECEA; }
+.alerte.danger { border-left-color: var(--danger); background: #F9E6E9; }
 .alerte strong { display: block; margin-bottom: 4px; }
 body.theme-sombre .alerte { background: #3A2E14; }
 body.theme-sombre .alerte.danger { background: #3A1D18; }
@@ -232,7 +237,7 @@ textarea.champ-import {
   .stat-grid { grid-template-columns: repeat(2, 1fr); }
 }
 
-/* ---------- Navigation verticale en accordeon (3 groupes, chacun avec ses onglets) ---------- */
+/* ---------- Navigation verticale en accordeon (groupes, chacun avec ses onglets) ---------- */
 #nav-onglets {
   display: block;
   padding: 10px 8px;
@@ -246,8 +251,8 @@ textarea.champ-import {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-family: 'Segoe UI', 'Nunito', sans-serif;
-  font-weight: 600;
+  font-family: 'Nunito', sans-serif;
+  font-weight: 700;
   font-size: 0.82rem;
   text-transform: uppercase;
   letter-spacing: .03em;
@@ -262,7 +267,7 @@ textarea.champ-import {
 }
 .nav-groupe:hover { background: var(--bg); }
 .nav-groupe.actif { color: var(--maman); }
-.nav-chevron { transition: transform .2s ease; font-size: 0.7rem; }
+.nav-chevron { transition: transform .2s ease; font-size: 0.7rem; color: var(--or); }
 .nav-groupe.actif .nav-chevron { transform: rotate(90deg); }
 .nav-sous-groupe {
   display: flex;
@@ -276,7 +281,7 @@ textarea.champ-import {
   display: block;
   text-decoration: none;
   font-weight: 600;
-  font-family: 'Segoe UI', 'Nunito', sans-serif;
+  font-family: 'Nunito', sans-serif;
   padding: 9px 14px 9px 22px;
   border-radius: var(--radius-sm);
   color: var(--ink-soft);
@@ -286,8 +291,74 @@ textarea.champ-import {
 }
 #nav-onglets a:hover { background: var(--bg); }
 #nav-onglets a.actif {
-  background: color-mix(in srgb, var(--maman) 10%, transparent);
+  background: color-mix(in srgb, var(--maman) 12%, transparent);
   color: var(--maman);
-  border-left-color: var(--maman);
+  border-left-color: var(--or);
   font-weight: 700;
 }
+
+/* ---------- Habitudes ---------- */
+.habitudes-liste { display: flex; flex-direction: column; gap: 4px; }
+.habitude-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 6px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background .15s ease;
+}
+.habitude-item:hover { background: var(--bg); }
+.habitude-item:not(:last-child) { border-bottom: 1px solid var(--border); }
+.habitude-rond {
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 2px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8rem;
+  color: #fff;
+  transition: background .15s ease, border-color .15s ease;
+}
+.habitude-item.coche .habitude-rond {
+  background: linear-gradient(135deg, var(--maman), var(--or));
+  border-color: transparent;
+}
+.habitude-item.coche .habitude-libelle { color: var(--ink-soft); text-decoration: line-through; }
+.habitude-libelle { font-weight: 600; }
+
+table.tableau-habitudes { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+table.tableau-habitudes th, table.tableau-habitudes td {
+  padding: 6px 7px;
+  text-align: center;
+  border-bottom: 1px solid var(--border);
+}
+table.tableau-habitudes th { color: var(--ink-soft); font-weight: 700; white-space: nowrap; }
+.habitude-nom { text-align: left !important; font-weight: 700; white-space: nowrap; }
+.habitude-nom a { margin-left: 8px; text-decoration: none; opacity: .5; }
+.habitude-nom a:hover { opacity: 1; }
+.cellule-habitude { cursor: pointer; }
+.cellule-habitude::after {
+  content: '';
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid var(--border);
+}
+.cellule-habitude.coche::after {
+  background: linear-gradient(135deg, var(--maman), var(--or));
+  border-color: transparent;
+}
+
+/* ---------- Projets perso ---------- */
+.projet-carte { border-radius: var(--radius-lg); }
+.projet-carte a { text-decoration: none; }
+.projet-etapes .item-ligne { gap: 10px; }
+
+/* ---------- Anecdotes ---------- */
+.anecdote-carte { border-radius: var(--radius-lg); }
+.anecdote-carte .badge-membre { font-weight: 700; }
