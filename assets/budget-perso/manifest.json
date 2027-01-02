@@ -1,7 +1,7 @@
 {
   "name": "Mon Espace",
   "short_name": "Mon Espace",
-  "description": "Mon second cerveau : budget, habitudes, projets perso et anecdotes des enfants.",
+  "description": "Mon second cerveau : budget, habitudes et projets perso.",
   "start_url": "../../budget-perso.html",
   "scope": "../../",
   "display": "standalone",

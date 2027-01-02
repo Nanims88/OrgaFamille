@@ -360,6 +360,39 @@ table.tableau-habitudes th { color: var(--ink-soft); font-weight: 700; white-spa
 .projet-carte a { text-decoration: none; }
 .projet-etapes .item-ligne { gap: 10px; }
 
-/* ---------- Anecdotes ---------- */
-.anecdote-carte { border-radius: var(--radius-lg); }
-.anecdote-carte .badge-membre { font-weight: 700; }
+/* ---------- Humeur du jour ---------- */
+.chip-humeur { border-color: var(--couleur-humeur); }
+.chip-humeur.actif { background: var(--couleur-humeur); border-color: var(--couleur-humeur); color: #fff; }
+
+.calendrier-humeurs { margin-bottom: 14px; }
+.calendrier-entete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  font-family: 'Playfair Display', serif;
+  font-size: 1rem;
+}
+.calendrier-entete a { text-decoration: none; font-size: 1.3rem; color: var(--ink-soft); padding: 0 10px; }
+.calendrier-grille { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.calendrier-jour-nom { text-align: center; font-size: 0.72rem; font-weight: 700; color: var(--ink-soft); text-transform: uppercase; }
+.calendrier-case {
+  aspect-ratio: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  border: 2px solid var(--border);
+  cursor: pointer;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+  transition: transform .1s ease;
+}
+.calendrier-case:hover { transform: scale(1.06); }
+.calendrier-case.vide { border: none; cursor: default; }
+.calendrier-case.aujourdhui { border-color: var(--or); }
+.calendrier-case.selectionnee { box-shadow: 0 0 0 2px var(--maman); }
+.calendrier-emoji { font-size: 0.85rem; line-height: 1; }
+

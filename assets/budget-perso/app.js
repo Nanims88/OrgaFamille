@@ -65,7 +65,6 @@ const ONGLETS = [
   { id: 'semaine', label: '📆 Semaine' },
   { id: 'habitudes', label: '🌸 Habitudes' },
   { id: 'projets', label: '🎯 Projets' },
-  { id: 'anecdotes', label: '💬 Anecdotes' },
   { id: 'cycle', label: '🔄 Cycle' },
   { id: 'dettes', label: '💳 Dettes' },
   { id: 'bonus', label: '🎁 Bonus' },
@@ -79,7 +78,6 @@ const RENDUS = {
   semaine: renderSemaine,
   habitudes: renderHabitudes,
   projets: renderProjets,
-  anecdotes: renderAnecdotes,
   cycle: renderCycle,
   dettes: renderDettes,
   bonus: renderBonus,
@@ -91,7 +89,7 @@ const RENDUS = {
 // (quotidien / vie perso / mensuel / occasionnel), pour eviter de tout mettre au meme niveau.
 const GROUPES = [
   { id: 'quotidien', label: '🏠 Au quotidien', onglets: ['accueil', 'saisie', 'semaine', 'habitudes'] },
-  { id: 'vie', label: '✨ Ma vie', onglets: ['projets', 'anecdotes'] },
+  { id: 'vie', label: '✨ Ma vie', onglets: ['projets'] },
   { id: 'mois', label: '📊 Le mois', onglets: ['cycle'] },
   { id: 'ponctuel', label: '⚙️ De temps en temps', onglets: ['dettes', 'bonus', 'parametres', 'donnees'] }
 ];
@@ -412,10 +410,137 @@ async function rendreGrilleHabitudes(containerEl, onApresBascule) {
   });
 }
 
+// ---------- Humeur du jour (calendrier colore) ----------
+function dateFRCourt(iso) {
+  return C.parseISODate(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
+}
+
+async function rendreHumeurs(containerEl) {
+  // Preserve l'etat ouvert/ferme du panneau de gestion a travers le re-rendu (sinon il se
+  // referme tout seul des qu'on ajoute/supprime une humeur, puisque tout le HTML est remplace).
+  const detailsOuvert = containerEl.querySelector('details')?.open;
+  const humeurs = await DB.getAll('humeurs');
+  const mois = moisAfficheHumeur || auj().slice(0, 7);
+  const jourActif = jourSelectionneHumeur || auj();
+  const toutes = await DB.getAll('humeursJour');
+  const humeurParJour = Object.fromEntries(toutes.map(h => [h.date, h.humeurId]));
+  const humeurParId = Object.fromEntries(humeurs.map(h => [h.id, h]));
+  const semaines = C.calendrierMois(mois);
+  const nomMois = C.parseISODate(mois + '-01').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+  const pasAujourdhui = mois !== auj().slice(0, 7) || jourActif !== auj();
+
+  containerEl.innerHTML = `
+    <div class="champ-groupe" style="margin-bottom:14px;">
+      <label>Humeur du ${jourActif === auj() ? "jour" : dateFRCourt(jourActif)}</label>
+      <div class="chips" id="humeurs-swatches">
+        ${humeurs.map(h => `
+          <button type="button" class="chip chip-humeur${humeurParJour[jourActif] === h.id ? ' actif' : ''}" data-id="${h.id}" style="--couleur-humeur:${h.couleur}">${h.emoji || ''} ${h.libelle}</button>
+        `).join('')}
+        ${humeurParJour[jourActif] ? `<button type="button" class="chip" id="humeur-effacer">✕ Effacer</button>` : ''}
+      </div>
+      ${pasAujourdhui ? `<p style="margin:6px 0 0"><a href="#" id="humeur-aujourdhui" style="font-size:.8rem;">↩ Revenir à aujourd'hui</a></p>` : ''}
+    </div>
+
+    <div class="calendrier-humeurs">
+      <div class="calendrier-entete">
+        <a href="#" id="humeur-mois-prec">‹</a>
+        <strong style="text-transform:capitalize">${nomMois}</strong>
+        <a href="#" id="humeur-mois-suiv">›</a>
+      </div>
+      <div class="calendrier-grille">
+        ${['L', 'M', 'M', 'J', 'V', 'S', 'D'].map(j => `<div class="calendrier-jour-nom">${j}</div>`).join('')}
+        ${semaines.flat().map(j => {
+          if (!j) return '<div class="calendrier-case vide"></div>';
+          const h = humeurParId[humeurParJour[j]];
+          const numero = Number(j.slice(8));
+          return `<div class="calendrier-case${j === jourActif ? ' selectionnee' : ''}${j === auj() ? ' aujourdhui' : ''}" data-date="${j}" style="${h ? `background:${h.couleur}33;border-color:${h.couleur}` : ''}">
+            <span>${numero}</span>${h ? `<span class="calendrier-emoji">${h.emoji || ''}</span>` : ''}
+          </div>`;
+        }).join('')}
+      </div>
+    </div>
+
+    <details style="margin-top:14px;"${detailsOuvert ? ' open' : ''}>
+      <summary style="cursor:pointer;font-weight:700;">Gerer les humeurs</summary>
+      <div class="carte" style="margin-top:10px;">
+        ${humeurs.map(h => `
+          <div class="item-ligne">
+            <span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:${h.couleur};margin-right:8px;"></span>
+            ${h.emoji || ''} ${h.libelle}
+            <a href="#" class="humeur-supprimer" data-id="${h.id}" style="margin-left:auto">🗑</a>
+          </div>
+        `).join('')}
+        <form class="mini" id="form-humeur" style="margin-top:10px;">
+          <input type="text" name="emoji" placeholder="🙂" maxlength="4" style="width:56px;text-align:center;">
+          <input type="text" name="libelle" placeholder="Nom" required style="flex:1;min-width:120px;">
+          <input type="color" name="couleur" value="#C87C93" style="width:48px;padding:2px;">
+          <button type="submit" class="btn btn-clair">Ajouter</button>
+        </form>
+      </div>
+    </details>
+  `;
+
+  containerEl.querySelectorAll('.chip-humeur').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      await DB.put('humeursJour', { id: jourActif, date: jourActif, humeurId: btn.dataset.id });
+      await rendreHumeurs(containerEl);
+    });
+  });
+  const effacer = containerEl.querySelector('#humeur-effacer');
+  if (effacer) effacer.addEventListener('click', async (e) => {
+    e.preventDefault();
+    await DB.remove('humeursJour', jourActif);
+    await rendreHumeurs(containerEl);
+  });
+  containerEl.querySelectorAll('.calendrier-case[data-date]').forEach(el => {
+    el.addEventListener('click', () => {
+      jourSelectionneHumeur = el.dataset.date;
+      rendreHumeurs(containerEl);
+    });
+  });
+  const lienAujourdhui = containerEl.querySelector('#humeur-aujourdhui');
+  if (lienAujourdhui) lienAujourdhui.addEventListener('click', (e) => {
+    e.preventDefault();
+    moisAfficheHumeur = null;
+    jourSelectionneHumeur = null;
+    rendreHumeurs(containerEl);
+  });
+  containerEl.querySelector('#humeur-mois-prec').addEventListener('click', (e) => {
+    e.preventDefault();
+    moisAfficheHumeur = C.moisDecale(mois, -1);
+    rendreHumeurs(containerEl);
+  });
+  containerEl.querySelector('#humeur-mois-suiv').addEventListener('click', (e) => {
+    e.preventDefault();
+    moisAfficheHumeur = C.moisDecale(mois, 1);
+    rendreHumeurs(containerEl);
+  });
+  containerEl.querySelector('#form-humeur').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const libelle = e.target.libelle.value.trim();
+    if (!libelle) return;
+    const emoji = e.target.emoji.value.trim();
+    const couleur = e.target.couleur.value;
+    await DB.put('humeurs', { id: DB.nouvelId(), libelle, emoji, couleur });
+    await rendreHumeurs(containerEl);
+  });
+  containerEl.querySelectorAll('.humeur-supprimer').forEach(a => a.addEventListener('click', async (e) => {
+    e.preventDefault();
+    if (!confirm('Supprimer cette humeur ? Les jours deja colories avec elle redeviendront neutres.')) return;
+    await DB.remove('humeurs', a.dataset.id);
+    await rendreHumeurs(containerEl);
+  }));
+}
+
 async function renderHabitudes(zone) {
+  moisAfficheHumeur = null;
+  jourSelectionneHumeur = null;
   zone.innerHTML = `
     <h2 class="section-titre">✨ Aujourd'hui</h2>
     <div class="carte" id="habitudes-du-jour"></div>
+
+    <h2 class="section-titre">🎨 Humeur</h2>
+    <div class="carte" id="humeurs-zone"></div>
 
     <h2 class="section-titre">Ajouter une habitude</h2>
     <div class="carte">
@@ -436,6 +561,7 @@ async function renderHabitudes(zone) {
   const rafraichirGrille = () => rendreGrilleHabitudes(zone.querySelector('#habitudes-grille'), rafraichirJour);
   await rafraichirJour();
   await rafraichirGrille();
+  await rendreHumeurs(zone.querySelector('#humeurs-zone'));
 
   zone.querySelector('#form-habitude').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -565,116 +691,6 @@ async function renderProjets(zone) {
   }));
 }
 
-// ---------- Anecdotes des enfants ----------
-async function renderAnecdotes(zone) {
-  const enfants = await DB.getAll('enfantsPerso');
-  const anecdotes = (await DB.getAll('anecdotes')).sort((a, b) => b.date.localeCompare(a.date));
-  const enfantParId = Object.fromEntries(enfants.map(e => [e.id, e]));
-  let filtreEnfant = null;
-  let enfantChoisi = enfants[0] ? enfants[0].id : null;
-
-  const dessiner = () => {
-    const liste = filtreEnfant ? anecdotes.filter(a => a.enfantId === filtreEnfant) : anecdotes;
-    zone.querySelector('#anecdotes-liste').innerHTML = liste.length ? liste.map(a => {
-      const enf = enfantParId[a.enfantId];
-      return `
-      <div class="carte anecdote-carte">
-        <div style="display:flex;justify-content:space-between;align-items:center;">
-          <span class="badge-membre" style="background:${enf ? enf.couleur : 'var(--ink-soft)'}">${enf ? enf.prenom : '?'}</span>
-          <span style="font-size:.78rem;color:var(--ink-soft);">${dateFR(a.date)}</span>
-        </div>
-        <p style="margin:10px 0 4px;">${a.texte}</p>
-        <a href="#" class="anecdote-supprimer" data-id="${a.id}" style="font-size:.78rem;color:var(--ink-soft);">Supprimer</a>
-      </div>`;
-    }).join('') : '<p class="vide">Aucune anecdote pour l\'instant.</p>';
-    zone.querySelectorAll('.anecdote-supprimer').forEach(a => a.addEventListener('click', async (e) => {
-      e.preventDefault();
-      await DB.remove('anecdotes', a.dataset.id);
-      await renderAnecdotes(zone);
-    }));
-  };
-
-  zone.innerHTML = `
-    ${!enfants.length ? `
-      <h2 class="section-titre">Ajoute d'abord tes enfants</h2>
-      <div class="carte">
-        <form class="mini" id="form-enfant">
-          <input type="text" name="prenom" placeholder="Prenom" required>
-          <button type="submit" class="btn">Ajouter</button>
-        </form>
-      </div>
-    ` : `
-      <h2 class="section-titre">Nouvelle anecdote</h2>
-      <div class="carte">
-        <form id="form-anecdote">
-          <div class="champ-groupe">
-            <label>Enfant</label>
-            <div class="chips" id="anecdote-enfants">
-              ${enfants.map(e => `<button type="button" class="chip${e.id === enfantChoisi ? ' actif' : ''}" data-enfant="${e.id}">${e.prenom}</button>`).join('')}
-            </div>
-          </div>
-          <div class="champ-groupe">
-            <label>Date</label>
-            <input type="date" name="date" value="${auj()}">
-          </div>
-          <div class="champ-groupe">
-            <label>L'anecdote</label>
-            <textarea name="texte" class="champ-import" style="min-height:70px;" placeholder="Ce qu'il/elle a dit ou fait..." required></textarea>
-          </div>
-          <button type="submit" class="btn">Ajouter au carnet</button>
-        </form>
-      </div>
-
-      <h2 class="section-titre">Le carnet</h2>
-      <div class="chips" id="anecdotes-filtre">
-        <button type="button" class="chip actif" data-enfant="">Tous</button>
-        ${enfants.map(e => `<button type="button" class="chip" data-enfant="${e.id}">${e.prenom}</button>`).join('')}
-      </div>
-      <div id="anecdotes-liste" style="margin-top:12px;"></div>
-    `}
-  `;
-
-  if (!enfants.length) {
-    zone.querySelector('#form-enfant').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const prenom = e.target.prenom.value.trim();
-      if (!prenom) return;
-      const couleurs = ['#C98A9E', '#B69A6B', '#8C6F74', '#A3B899', '#9C8AA5', '#D9A05B'];
-      const couleur = couleurs[Math.floor(Math.random() * couleurs.length)];
-      await DB.put('enfantsPerso', { id: DB.nouvelId(), prenom, couleur });
-      await renderAnecdotes(zone);
-    });
-    return;
-  }
-
-  zone.querySelectorAll('#anecdote-enfants .chip').forEach(btn => {
-    btn.addEventListener('click', () => {
-      zone.querySelectorAll('#anecdote-enfants .chip').forEach(b => b.classList.remove('actif'));
-      btn.classList.add('actif');
-      enfantChoisi = btn.dataset.enfant;
-    });
-  });
-  zone.querySelectorAll('#anecdotes-filtre .chip').forEach(btn => {
-    btn.addEventListener('click', () => {
-      zone.querySelectorAll('#anecdotes-filtre .chip').forEach(b => b.classList.remove('actif'));
-      btn.classList.add('actif');
-      filtreEnfant = btn.dataset.enfant || null;
-      dessiner();
-    });
-  });
-
-  zone.querySelector('#form-anecdote').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    if (!enfantChoisi) { alert('Choisis un enfant.'); return; }
-    const texte = e.target.texte.value.trim();
-    if (!texte) return;
-    const date = e.target.date.value || auj();
-    await DB.put('anecdotes', { id: DB.nouvelId(), enfantId: enfantChoisi, date, texte });
-    await renderAnecdotes(zone);
-  });
-
-  dessiner();
-}
 
 async function renderAccueil(zone) {
   const { config, debut, fin, enveloppeHebdo, budgetCycleEnveloppe } = await infosCycle();
@@ -865,6 +881,8 @@ const CATEGORIES_REVENU = [
 let categorieChoisie = null;
 let typeSaisie = 'depense';
 let idEnEdition = null;
+let moisAfficheHumeur = null;
+let jourSelectionneHumeur = null;
 
 async function renderSaisie(zone) {
   const config = await DB.getConfig();

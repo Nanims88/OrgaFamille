@@ -16,13 +16,33 @@ import {
   lundiDeLaSemaine,
   soldeTheorique,
   moyennesMensuellesParCategorie,
-  derniersJoursISO
+  derniersJoursISO,
+  calendrierMois,
+  moisDecale
 } from '../assets/budget-perso/calc.js';
 
 test('derniersJoursISO : n jours se terminant sur dateRef incluse, ordre chronologique', () => {
   const jours = derniersJoursISO(5, new Date(2026, 11, 10));
   assert.deepEqual(jours, ['2026-12-06', '2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10']);
   assert.equal(derniersJoursISO(1, new Date(2026, 11, 10))[0], '2026-12-10');
+});
+
+test('calendrierMois : semaines completes de 7 jours, decalage coherent avec le vrai jour de la semaine', () => {
+  const semaines = calendrierMois('2026-12');
+  semaines.forEach(s => assert.equal(s.length, 7));
+  const tousJours = semaines.flat();
+  const joursDuMois = tousJours.filter(j => j !== null);
+  assert.equal(joursDuMois.length, 31); // decembre
+  assert.deepEqual(joursDuMois, joursDuMois.slice().sort());
+  const decalageAttendu = (new Date(2026, 11, 1).getDay() + 6) % 7;
+  assert.equal(tousJours.indexOf('2026-12-01'), decalageAttendu);
+  assert.equal(tousJours[tousJours.length - 1] === null || tousJours[tousJours.length - 1] === '2026-12-31', true);
+});
+
+test('moisDecale : avance et recule, y compris a cheval sur une annee', () => {
+  assert.equal(moisDecale('2026-12', 1), '2027-01');
+  assert.equal(moisDecale('2027-01', -1), '2026-12');
+  assert.equal(moisDecale('2026-06', 3), '2026-09');
 });
 
 test('lundiDeLaSemaine : retrouve le lundi de la semaine, y compris un dimanche', () => {

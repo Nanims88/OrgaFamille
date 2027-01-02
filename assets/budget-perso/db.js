@@ -4,13 +4,16 @@
 import { toISODate } from './calc.js';
 
 const DB_NAME = 'budget-perso';
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 // 'evenements' n'est plus utilise par l'appli (ecran "Evenements" retire, fonctionnalite isolee
 // du reste) : garde dans STORES pour ne pas casser les bases existantes, mais jamais lu/ecrit.
-// v2 ajoute les stores du "second cerveau" (habitudes, projets, anecdotes), au-dela du budget.
+// v2 ajoute les stores du "second cerveau" (habitudes, projets), au-dela du budget.
+// v3 ajoute l'humeur du jour (une couleur par jour, calendrier mensuel).
+// 'enfantsPerso'/'anecdotes' (v2) ont ete retires : fonctionnalite geree autrement par l'utilisatrice.
 const STORES = [
   'config', 'transactions', 'dettes', 'virementsHebdo', 'evenements', 'reglesImport',
-  'habitudes', 'habitudesCoches', 'projets', 'enfantsPerso', 'anecdotes'
+  'habitudes', 'habitudesCoches', 'projets',
+  'humeurs', 'humeursJour'
 ];
 
 let dbPromise = null;
@@ -174,6 +177,16 @@ export const REGLES_IMPORT_DEFAUT = [
   { id: 'regle-frais-bancaires', motif: 'COMMISSION INTERVENTION|OFFRE CONFORT', categorie: 'frais_bancaires' }
 ];
 
+// Palette de depart pour l'humeur du jour : modifiable/completable dans l'onglet Habitudes.
+export const HUMEURS_DEFAUT = [
+  { id: 'humeur-bien', libelle: 'Bien', couleur: '#6F8F5D', emoji: '😊' },
+  { id: 'humeur-neutre', libelle: 'Neutre', couleur: '#C9B8AE', emoji: '😐' },
+  { id: 'humeur-enerve', libelle: 'Énervé / stressant', couleur: '#B5485A', emoji: '😤' },
+  { id: 'humeur-fatigue', libelle: 'Fatigué', couleur: '#9C8AA5', emoji: '😴' },
+  { id: 'humeur-malade', libelle: 'Malade', couleur: '#7A9CB5', emoji: '🤒' },
+  { id: 'humeur-conges', libelle: 'Congés', couleur: '#C9A24A', emoji: '🏖️' }
+];
+
 export async function initialiserSiVide() {
   const config = await get('config', 'config');
   if (!config) {
@@ -186,6 +199,10 @@ export async function initialiserSiVide() {
   const regles = await getAll('reglesImport');
   if (!regles.length) {
     for (const r of REGLES_IMPORT_DEFAUT) await put('reglesImport', r);
+  }
+  const humeurs = await getAll('humeurs');
+  if (!humeurs.length) {
+    for (const h of HUMEURS_DEFAUT) await put('humeurs', h);
   }
 }
 

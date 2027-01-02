@@ -27,6 +27,30 @@ export function derniersJoursISO(n, dateRef = new Date()) {
   return jours;
 }
 
+// Matrice calendrier (semaines de 7 jours, lundi en premiere colonne) pour un mois "YYYY-MM" :
+// les cases hors mois sont `null`. Sert au calendrier d'humeurs (une couleur par jour).
+export function calendrierMois(anneeMois) {
+  const [y, m] = anneeMois.split('-').map(Number);
+  const premierJour = new Date(y, m - 1, 1);
+  const nbJours = new Date(y, m, 0).getDate();
+  const decalage = (premierJour.getDay() + 6) % 7; // 0 = lundi
+  const jours = [];
+  for (let i = 0; i < decalage; i++) jours.push(null);
+  for (let j = 1; j <= nbJours; j++) jours.push(`${anneeMois}-${String(j).padStart(2, '0')}`);
+  while (jours.length % 7 !== 0) jours.push(null);
+  const semaines = [];
+  for (let i = 0; i < jours.length; i += 7) semaines.push(jours.slice(i, i + 7));
+  return semaines;
+}
+
+// Decale un mois "YYYY-MM" de `delta` mois (negatif pour reculer). Sert a la navigation
+// mois precedent/suivant du calendrier d'humeurs.
+export function moisDecale(anneeMois, delta) {
+  const [y, m] = anneeMois.split('-').map(Number);
+  const d = new Date(y, m - 1 + delta, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
 export function addDays(date, n) {
   const d = new Date(date);
   d.setDate(d.getDate() + n);
